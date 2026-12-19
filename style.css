@@ -1,0 +1,561 @@
+
+"use strict";
+
+// ==========================================
+// DIGITAL TIMETABLE GENERATOR
+// ==========================================
+
+// 1. COURSE AND SEMESTER SUBJECT DETAILS
+
+const semesterSubjects = {
+    "BA English": {
+        "1": [
+            { name: "Tamil", hours: 5 },
+            { name: "English", hours: 5 },
+            { name: "Literary Forms", hours: 4 },
+            { name: "Indian Writing", hours: 3 },
+            { name: "Communicative English", hours: 3 },
+            { name: "History of English Literature", hours: 4 }
+        ],
+        "2": [
+            { name: "Tamil", hours: 5 },
+            { name: "English", hours: 5 },
+            { name: "British Literature", hours: 4 },
+            { name: "American Literature", hours: 3 },
+            { name: "Grammar", hours: 3 },
+            { name: "Language Skills", hours: 4 }
+        ]
+    },
+
+    "B.Com": {
+        "1": [
+            { name: "Financial Accounting", hours: 5 },
+            { name: "Business Economics", hours: 4 },
+            { name: "Business Organisation", hours: 4 },
+            { name: "Business Mathematics", hours: 3 },
+            { name: "English", hours: 5 },
+            { name: "Tamil", hours: 3 }
+        ],
+        "2": [
+            { name: "Advanced Accounting", hours: 5 },
+            { name: "Business Law", hours: 4 },
+            { name: "Marketing", hours: 4 },
+            { name: "Banking", hours: 3 },
+            { name: "English", hours: 5 },
+            { name: "Tamil", hours: 3 }
+        ]
+    },
+
+    "B.Sc Maths": {
+        "1": [
+            { name: "Algebra", hours: 5 },
+            { name: "Calculus", hours: 5 },
+            { name: "Trigonometry", hours: 4 },
+            { name: "Statistics", hours: 3 },
+            { name: "English", hours: 5 },
+            { name: "Tamil", hours: 3 }
+        ],
+        "2": [
+            { name: "Differential Equations", hours: 5 },
+            { name: "Real Analysis", hours: 5 },
+            { name: "Numerical Methods", hours: 4 },
+            { name: "Probability", hours: 3 },
+            { name: "English", hours: 5 },
+            { name: "Tamil", hours: 3 }
+        ]
+    }
+};
+
+
+// 2. TIMETABLE SETTINGS
+
+const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday"
+];
+
+const periods = [
+    "9:30 - 10:20",
+    "10:20 - 11:10",
+    "11:10 - 12:00",
+    "12:00 - 12:50",
+    "1:40 - 2:30",
+    "2:30 - 3:20",
+    "3:20 - 4:10"
+];
+
+const TOTAL_PERIODS = days.length * periods.length;
+const LUNCH_AFTER_PERIOD = 3;
+
+
+// 3. INITIALIZE AFTER HTML LOADS
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const courseSelect = document.getElementById("course");
+    const yearSelect = document.getElementById("year");
+    const semesterSelect = document.getElementById("semester");
+
+    const subjectInfo = document.getElementById("subjectInfo");
+    const timetableBody = document.getElementById("timetableBody");
+
+    const generateBtn = document.getElementById("generateBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+
+    // Check required HTML elements
+
+    if (!courseSelect || !yearSelect || !semesterSelect ||
+        !subjectInfo || !timetableBody ||
+        !generateBtn || !resetBtn) {
+
+        console.error(
+            "HTML element missing. Check the IDs in index.html."
+        );
+
+        return;
+    }
+
+
+    // 4. GET SELECTED SUBJECTS
+
+    function getSelectedSubjects() {
+
+        const course = courseSelect.value;
+        const semester = semesterSelect.value;
+
+        if (!course || !semester) {
+            return [];
+        }
+
+        return semesterSubjects[course]?.[semester] || [];
+    }
+
+
+    // 5. DISPLAY SUBJECT DETAILS
+
+    function displaySubjects() {
+
+        const subjects = getSelectedSubjects();
+
+        if (!courseSelect.value || !semesterSelect.value) {
+            subjectInfo.innerHTML =
+                "<p>Please select Course and Semester.</p>";
+            return;
+        }
+
+        if (subjects.length === 0) {
+            subjectInfo.innerHTML =
+                "<p>Subjects are not configured for this semester.</p>";
+            return;
+        }
+
+        const totalHours = subjects.reduce(
+            (total, subject) => total + subject.hours,
+            0
+        );
+
+        let html = `
+            <h3>Applicable Semester Subjects</h3>
+            <div class="subject-list">
+        `;
+
+        subjects.forEach(subject => {
+
+            html += `
+                <div class="subject-item">
+                    <span>${subject.name}</span>
+                    <strong>${subject.hours} Hours / Week</strong>
+                </div>
+            `;
+
+        });
+
+        html += `
+            </div>
+            <p><strong>Total Subject Hours:</strong> ${totalHours}</p>
+            <p><strong>Remaining Periods:</strong>
+            ${TOTAL_PERIODS - totalHours}</p>
+        `;
+
+        subjectInfo.innerHTML = html;
+    }
+
+
+    // 6. CREATE SUBJECT COUNTS
+
+    function createSubjectCounts(subjects) {
+
+        const counts = {};
+
+        subjects.forEach(subject => {
+
+            counts[subject.name] = subject.hours;
+
+        });
+
+        const totalHours = Object.values(counts).reduce(
+            (total, hours) => total + hours,
+            0
+        );
+
+        if (totalHours > TOTAL_PERIODS) {
+            return null;
+        }
+
+        counts["Library / Activity"] =
+            TOTAL_PERIODS - totalHours;
+
+        return counts;
+    }
+
+
+    // 7. SHUFFLE ARRAY
+
+    function shuffleArray(array) {
+
+        const result = [...array];
+
+        for (let i = result.length - 1; i > 0; i--) {
+
+            const j = Math.floor(Math.random() * (i + 1));
+
+            [result[i], result[j]] =
+                [result[j], result[i]];
+
+        }
+
+        return result;
+    }
+
+
+    // 8. GENERATE ONE DAY WITHOUT CONSECUTIVE SUBJECTS
+
+    function fillOneDay(remaining, slots, previousSubject = "") {
+
+        if (slots.length === periods.length) {
+            return slots;
+        }
+
+        let available = Object.keys(remaining).filter(subject => {
+
+            return remaining[subject] > 0 &&
+                subject !== previousSubject;
+
+        });
+
+        // Subjects with more remaining hours are tried first
+
+        available.sort((a, b) => remaining[b] - remaining[a]);
+
+        // Randomize subjects with equal remaining hours
+
+        const groups = [];
+
+        while (available.length > 0) {
+
+            const highestCount = remaining[available[0]];
+
+            const group = available.filter(
+                subject => remaining[subject] === highestCount
+            );
+
+            groups.push(...shuffleArray(group));
+
+            available = available.filter(
+                subject => remaining[subject] !== highestCount
+            );
+        }
+
+        for (const subject of groups) {
+
+            remaining[subject]--;
+
+            slots.push(subject);
+
+            const result = fillOneDay(
+                remaining,
+                slots,
+                subject
+            );
+
+            if (result) {
+                return result;
+            }
+
+            // Backtrack if this choice does not work
+
+            slots.pop();
+
+            remaining[subject]++;
+
+        }
+
+        return null;
+    }
+
+
+    // 9. GENERATE COMPLETE WEEKLY TIMETABLE
+
+    function generateSchedule(subjects) {
+
+        const remaining = createSubjectCounts(subjects);
+
+        if (!remaining) {
+            alert("Subject hours exceed the available periods.");
+            return null;
+        }
+
+        const schedule = [];
+
+        for (let day = 0; day < days.length; day++) {
+
+            const dailySchedule = fillOneDay(
+                remaining,
+                []
+            );
+
+            if (!dailySchedule) {
+
+                alert(
+                    "Unable to generate timetable. Please check subject hours."
+                );
+
+                return null;
+            }
+
+            schedule.push(dailySchedule);
+
+        }
+
+        // Confirm all weekly subject hours are allocated
+
+        const remainingHours = Object.values(remaining).reduce(
+            (total, hours) => total + hours,
+            0
+        );
+
+        if (remainingHours !== 0) {
+            alert("Some periods were not allocated correctly.");
+            return null;
+        }
+
+        return schedule;
+    }
+
+
+    // 10. CREATE TABLE HEADER
+
+    function createTableHeader() {
+
+        const table = timetableBody.closest("table");
+
+        if (!table) {
+            console.error("Timetable table not found.");
+            return false;
+        }
+
+        let thead = table.querySelector("thead");
+
+        if (!thead) {
+
+            thead = document.createElement("thead");
+
+            table.insertBefore(thead, table.firstChild);
+
+        }
+
+        let html = `
+            <tr>
+                <th>Day</th>
+        `;
+
+        periods.forEach((period, index) => {
+
+            html += `<th>Period ${index + 1}<br>${period}</th>`;
+
+            if (index === LUNCH_AFTER_PERIOD) {
+
+                html += `
+                    <th class="lunch-cell">
+                        Lunch Break<br>12:50 - 1:40
+                    </th>
+                `;
+
+            }
+
+        });
+
+        html += "</tr>";
+
+        thead.innerHTML = html;
+
+        return true;
+    }
+
+
+    // 11. DISPLAY TIMETABLE
+
+    function displayTimetable(schedule) {
+
+        if (!createTableHeader()) {
+            return;
+        }
+
+        let html = "";
+
+        days.forEach((day, dayIndex) => {
+
+            html += `<tr><th>${day}</th>`;
+
+            schedule[dayIndex].forEach((subject, periodIndex) => {
+
+                html += `
+                    <td>
+                        <div class="period-subject">
+                            ${subject}
+                        </div>
+                        <small>${periods[periodIndex]}</small>
+                    </td>
+                `;
+
+                if (periodIndex === LUNCH_AFTER_PERIOD) {
+
+                    html += `
+                        <td class="lunch-cell">
+                            <strong>Lunch Break</strong>
+                            <small>12:50 - 1:40</small>
+                        </td>
+                    `;
+
+                }
+
+            });
+
+            html += "</tr>";
+
+        });
+
+        timetableBody.innerHTML = html;
+    }
+
+
+    // 12. GENERATE BUTTON
+
+    function generateTimetable(event) {
+
+        event.preventDefault();
+
+        const course = courseSelect.value;
+        const year = yearSelect.value;
+        const semester = semesterSelect.value;
+
+        if (!course || !year || !semester) {
+
+            alert("Please select Course, Year and Semester.");
+
+            return;
+        }
+
+        const subjects = getSelectedSubjects();
+
+        if (subjects.length === 0) {
+
+            alert("Subjects are not available for this semester.");
+
+            return;
+        }
+
+        // Validate subject data
+
+        const invalidSubject = subjects.some(subject => {
+
+            return !subject.name ||
+                !Number.isInteger(subject.hours) ||
+                subject.hours < 0;
+
+        });
+
+        if (invalidSubject) {
+
+            alert("Please check the subject names and weekly hours.");
+
+            return;
+        }
+
+        const totalHours = subjects.reduce(
+            (total, subject) => total + subject.hours,
+            0
+        );
+
+        if (totalHours > TOTAL_PERIODS) {
+
+            alert("Total subject hours cannot exceed 35 periods.");
+
+            return;
+        }
+
+        const schedule = generateSchedule(subjects);
+
+        if (schedule) {
+
+            displayTimetable(schedule);
+
+            console.log("Generated timetable:", schedule);
+
+            alert("Timetable generated successfully!");
+
+        }
+    }
+
+
+    // 13. RESET BUTTON
+
+    function resetTimetable(event) {
+
+        event.preventDefault();
+
+        courseSelect.value = "";
+        yearSelect.value = "";
+        semesterSelect.value = "";
+
+        subjectInfo.innerHTML = "";
+
+        timetableBody.innerHTML = "";
+
+    }
+
+
+    // 14. EVENT LISTENERS
+
+    courseSelect.addEventListener("change", function () {
+
+        displaySubjects();
+
+        timetableBody.innerHTML = "";
+
+    });
+
+    semesterSelect.addEventListener("change", function () {
+
+        displaySubjects();
+
+        timetableBody.innerHTML = "";
+
+    });
+
+    generateBtn.addEventListener("click", generateTimetable);
+
+    resetBtn.addEventListener("click", resetTimetable);
+
+
+    // 15. INITIAL MESSAGE
+
+    console.log(
+        "Digital Timetable Generator Loaded Successfully!"
+    );
+
+});

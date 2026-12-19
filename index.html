@@ -1,0 +1,104 @@
+
+<section class="digital-timetable">
+
+    <div class="page-heading">
+        <div>
+            <span class="heading-tag">ACADEMIC MANAGEMENT SYSTEM</span>
+            <h1>Digital Timetable Generator</h1>
+            <p>Create and manage semester-wise college timetables</p>
+        </div>
+
+        <div class="heading-icon">📅</div>
+    </div>
+
+    <div class="selection-card">
+
+        <div class="section-heading">
+            <h2>Timetable Configuration</h2>
+            <p>Select your academic details to generate a timetable</p>
+        </div>
+
+        <div class="selection-grid">
+
+            <div class="form-group">
+                <label for="course">Department / Course</label>
+                <select id="course">
+                    <option value="">Choose Course</option>
+                    <option value="BA English">BA English</option>
+                    <option value="B.Com">B.Com</option>
+                    <option value="B.Sc Maths">B.Sc Maths</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="year">Academic Year</label>
+                <select id="year">
+                    <option value="">Choose Year</option>
+                    <option value="1">First Year</option>
+                    <option value="2">Second Year</option>
+                    <option value="3">Third Year</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="semester">Semester</label>
+                <select id="semester">
+                    <option value="">Choose Semester</option>
+                    <option value="1">Semester 1</option>
+                    <option value="2">Semester 2</option>
+                    <option value="3">Semester 3</option>
+                    <option value="4">Semester 4</option>
+                    <option value="5">Semester 5</option>
+                    <option value="6">Semester 6</option>
+                </select>
+            </div>
+
+        </div>
+
+        <button class="generate-btn" onclick="generateTimetable()">
+            <span>✦</span> Generate Timetable
+        </button>
+
+    </div>
+
+    <div id="subjectInfo"></div>
+
+    <div class="timetable-card">
+
+        <div class="timetable-heading">
+            <div>
+                <h2>Weekly Academic Schedule</h2>
+                <p>Monday – Friday | Regular Class Timetable</p>
+            </div>
+
+            <span class="schedule-status">● Ready to Generate</span>
+        </div>
+
+        <div class="table-scroll">
+            <table id="timetable">
+                <thead>
+                    <tr>
+                        <th>DAY</th>
+                        <th>PERIOD 1</th>
+                        <th>PERIOD 2</th>
+                        <th>PERIOD 3</th>
+                        <th>LUNCH BREAK</th>
+                        <th>PERIOD 4</th>
+                        <th>PERIOD 5</th>
+                        <th>PERIOD 6</th>
+                    </tr>
+                </thead>
+
+                <tbody id="timetableBody">
+                    <tr>
+                        <td colspan="8" class="empty-message">
+                            Select Course, Year and Semester to generate your timetable.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</section>
